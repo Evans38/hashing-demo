@@ -6,149 +6,39 @@
   <title>Hashing &amp; Message Authentication</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: #f5f5f5;
-      color: #1a1a1a;
-      min-height: 100vh;
-    }
-
-    header {
-      background: #1e293b;
-      color: #f8fafc;
-      padding: 1.25rem 2rem;
-    }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f5f5f5; color: #1a1a1a; min-height: 100vh; }
+    header { background: #1e293b; color: #f8fafc; padding: 1.25rem 2rem; }
     header h1 { font-size: 1.3rem; font-weight: 600; }
     header p  { font-size: 0.85rem; color: #94a3b8; margin-top: 4px; }
-
-    .tabs {
-      display: flex;
-      background: #fff;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 0 2rem;
-    }
-    .tab-btn {
-      padding: 0.85rem 1.5rem;
-      border: none;
-      background: none;
-      cursor: pointer;
-      font-size: 0.9rem;
-      color: #64748b;
-      border-bottom: 2px solid transparent;
-      transition: all 0.15s;
-    }
+    .tabs { display: flex; background: #fff; border-bottom: 1px solid #e2e8f0; padding: 0 2rem; }
+    .tab-btn { padding: 0.85rem 1.5rem; border: none; background: none; cursor: pointer; font-size: 0.9rem; color: #64748b; border-bottom: 2px solid transparent; transition: all 0.15s; }
     .tab-btn.active { color: #1e40af; border-bottom-color: #1e40af; font-weight: 600; }
-
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
-
     main { padding: 2rem; max-width: 900px; margin: 0 auto; }
-
-    .scheme-card {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 1.5rem;
-      margin-bottom: 1.5rem;
-    }
-    .scheme-card h2 {
-      font-size: 1rem;
-      font-weight: 600;
-      margin-bottom: 0.5rem;
-      color: #1e293b;
-    }
-    .scheme-card .desc {
-      font-size: 0.85rem;
-      color: #64748b;
-      margin-bottom: 1.25rem;
-      background: #f1f5f9;
-      border-left: 3px solid #3b82f6;
-      padding: 0.6rem 0.8rem;
-      border-radius: 0 6px 6px 0;
-    }
-
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-      margin-bottom: 1rem;
-    }
+    .scheme-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .scheme-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem; color: #1e293b; }
+    .desc { font-size: 0.85rem; color: #64748b; margin-bottom: 1.25rem; background: #f1f5f9; border-left: 3px solid #3b82f6; padding: 0.6rem 0.8rem; border-radius: 0 6px 6px 0; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
     label { display: block; font-size: 0.8rem; font-weight: 500; color: #475569; margin-bottom: 4px; }
-    input[type="text"] {
-      width: 100%;
-      padding: 0.55rem 0.75rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 0.9rem;
-      outline: none;
-      transition: border 0.15s;
-    }
+    input[type="text"] { width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; outline: none; transition: border 0.15s; }
     input[type="text"]:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
-    input[type="text"].tampered { border-color: #ef4444; }
-
-    .btn {
-      padding: 0.55rem 1.25rem;
-      background: #1e40af;
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
+    input[type="text"].tampered-input { border-color: #ef4444; }
+    .tamper-toggle { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem; font-size: 0.85rem; color: #64748b; }
+    .tamper-toggle input[type="checkbox"] { accent-color: #ef4444; width: 15px; height: 15px; }
+    .btn { padding: 0.55rem 1.25rem; background: #1e40af; color: #fff; border: none; border-radius: 6px; font-size: 0.9rem; cursor: pointer; transition: background 0.15s; }
     .btn:hover { background: #1d4ed8; }
     .btn:disabled { background: #94a3b8; cursor: default; }
-
-    .tamper-toggle {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      margin-bottom: 1rem;
-      font-size: 0.85rem;
-      color: #64748b;
-    }
-    .tamper-toggle input[type="checkbox"] { accent-color: #ef4444; width: 15px; height: 15px; }
-
-    /* Steps */
     .steps-container { margin-top: 1.25rem; }
     .steps-container h3 { font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.75rem; }
-
-    .step {
-      display: flex;
-      gap: 0.75rem;
-      margin-bottom: 0.6rem;
-      padding: 0.6rem 0.75rem;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-    }
-    .step-label {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #475569;
-      min-width: 280px;
-      white-space: nowrap;
-    }
-    .step-value {
-      font-size: 0.78rem;
-      font-family: 'Courier New', monospace;
-      color: #1e293b;
-      word-break: break-all;
-    }
-
-    .verdict {
-      margin-top: 1rem;
-      padding: 0.75rem 1rem;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
+    .step { display: flex; gap: 0.75rem; margin-bottom: 0.6rem; padding: 0.6rem 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }
+    .step.attacker { background: #fff7ed; border-color: #fed7aa; }
+    .step-label { font-size: 0.78rem; font-weight: 600; color: #475569; min-width: 300px; white-space: nowrap; }
+    .step.attacker .step-label { color: #c2410c; }
+    .step-value { font-size: 0.78rem; font-family: 'Courier New', monospace; color: #1e293b; word-break: break-all; }
+    .verdict { margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.9rem; font-weight: 600; }
     .verdict.pass { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .verdict.fail { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-
-    .loading { color: #64748b; font-size: 0.85rem; padding: 0.5rem 0; }
-
     @media (max-width: 600px) {
       .form-row { grid-template-columns: 1fr; }
       .step { flex-direction: column; }
@@ -160,12 +50,12 @@
 
 <header>
   <h1>Hashing &amp; Message Authentication</h1>
-  <p>Interactive demo of Schemes A and B from Stallings' Cryptography</p>
+  <p>Interactive demo of Schemes A and B</p>
 </header>
 
 <div class="tabs">
   <button class="tab-btn active" onclick="switchTab('a')">Scheme A — Encrypt Bundle</button>
-  <button class="tab-btn" onclick="switchTab('b')">Scheme B — Encrypt Hash Only</button>
+  <button class="tab-btn"        onclick="switchTab('b')">Scheme B — Encrypt Hash Only</button>
 </div>
 
 <main>
@@ -175,33 +65,29 @@
     <div class="scheme-card">
       <h2>Scheme A: E(K, [M ∥ H(M)])</h2>
       <p class="desc">
-        Source A hashes M, appends the hash to the message, then <strong>encrypts the entire bundle</strong>.
-        Destination B decrypts, recomputes the hash, and compares. Provides both <em>confidentiality</em> and <em>integrity</em>.
+        Source A hashes M, appends it to M, then <strong>encrypts the entire bundle</strong>.
+        Destination B decrypts, recomputes H(M), and compares.
+        Provides both <em>confidentiality</em> and <em>integrity</em>.
       </p>
-
       <div class="form-row">
         <div>
           <label for="a-message">Message (M)</label>
-          <input type="text" id="a-message" placeholder="Enter your message" value="Hello, world!" />
+          <input type="text" id="a-message" value="Hello, world!" />
         </div>
         <div>
           <label for="a-key">Encryption Key K (16 chars)</label>
-          <input type="text" id="a-key" placeholder="16-character key" value="mysecretkey12345" maxlength="16" />
+          <input type="text" id="a-key" value="mysecretkey12345" maxlength="16" />
         </div>
       </div>
-
       <div class="tamper-toggle">
         <input type="checkbox" id="a-tamper" onchange="toggleTamper('a')" />
-        <label for="a-tamper" style="margin:0; cursor:pointer;">Simulate tampering — alter M in transit</label>
+        <label for="a-tamper" style="margin:0;cursor:pointer;">Simulate attacker tampering with M in transit</label>
       </div>
-
       <div id="a-tamper-row" style="display:none; margin-bottom:1rem;">
-        <label for="a-tampered-msg">Tampered Message (what B receives)</label>
-        <input type="text" id="a-tampered-msg" class="tampered" placeholder="Enter tampered message" />
+        <label for="a-tampered-msg">Tampered message (what the attacker substitutes)</label>
+        <input type="text" id="a-tampered-msg" class="tampered-input" placeholder="Enter tampered message" />
       </div>
-
       <button class="btn" onclick="runScheme('a')" id="a-btn">Run Scheme A</button>
-
       <div id="a-result" class="steps-container" style="display:none;">
         <h3>Step-by-step trace</h3>
         <div id="a-steps"></div>
@@ -215,34 +101,29 @@
     <div class="scheme-card">
       <h2>Scheme B: M (plaintext) + E(K, H(M))</h2>
       <p class="desc">
-        Source A hashes M, then <strong>encrypts only the hash</strong>. M is sent in plaintext.
+        Source A hashes M, then <strong>encrypts only the hash</strong>. M travels in plaintext.
         Destination B decrypts the hash, recomputes from received M, and compares.
-        Cheaper than A — provides <em>integrity &amp; authentication</em> without full confidentiality.
+        Provides <em>integrity &amp; authentication</em> without encrypting the full message.
       </p>
-
       <div class="form-row">
         <div>
           <label for="b-message">Message (M)</label>
-          <input type="text" id="b-message" placeholder="Enter your message" value="Hello, world!" />
+          <input type="text" id="b-message" value="Hello, world!" />
         </div>
         <div>
           <label for="b-key">Encryption Key K (16 chars)</label>
-          <input type="text" id="b-key" placeholder="16-character key" value="mysecretkey12345" maxlength="16" />
+          <input type="text" id="b-key" value="mysecretkey12345" maxlength="16" />
         </div>
       </div>
-
       <div class="tamper-toggle">
         <input type="checkbox" id="b-tamper" onchange="toggleTamper('b')" />
-        <label for="b-tamper" style="margin:0; cursor:pointer;">Simulate tampering — alter M in transit</label>
+        <label for="b-tamper" style="margin:0;cursor:pointer;">Simulate attacker tampering with M in transit</label>
       </div>
-
       <div id="b-tamper-row" style="display:none; margin-bottom:1rem;">
-        <label for="b-tampered-msg">Tampered Message (what B receives)</label>
-        <input type="text" id="b-tampered-msg" class="tampered" placeholder="Enter tampered message" />
+        <label for="b-tampered-msg">Tampered message (what the attacker substitutes)</label>
+        <input type="text" id="b-tampered-msg" class="tampered-input" placeholder="Enter tampered message" />
       </div>
-
       <button class="btn" onclick="runScheme('b')" id="b-btn">Run Scheme B</button>
-
       <div id="b-result" class="steps-container" style="display:none;">
         <h3>Step-by-step trace</h3>
         <div id="b-steps"></div>
@@ -267,34 +148,36 @@
     const row = document.getElementById(scheme + '-tamper-row');
     const inp = document.getElementById(scheme + '-tampered-msg');
     row.style.display = cb.checked ? 'block' : 'none';
-    if (cb.checked) {
+    if (cb.checked && !inp.value) {
       inp.value = document.getElementById(scheme + '-message').value + ' (tampered!)';
     }
   }
 
   async function runScheme(scheme) {
-    const btn = document.getElementById(scheme + '-btn');
+    const btn        = document.getElementById(scheme + '-btn');
     const resultDiv  = document.getElementById(scheme + '-result');
     const stepsDiv   = document.getElementById(scheme + '-steps');
     const verdictDiv = document.getElementById(scheme + '-verdict');
 
-    const message = document.getElementById(scheme + '-message').value.trim();
-    const key     = document.getElementById(scheme + '-key').value.trim();
+    const message    = document.getElementById(scheme + '-message').value.trim();
+    const key        = document.getElementById(scheme + '-key').value.trim();
     const isTampered = document.getElementById(scheme + '-tamper').checked;
+    const tampered   = isTampered
+                       ? document.getElementById(scheme + '-tampered-msg').value.trim()
+                       : null;
 
-    if (!message || !key) {
-      alert('Please enter both a message and a key.');
-      return;
-    }
+    if (!message || !key) { alert('Please enter both a message and a key.'); return; }
+    if (isTampered && !tampered) { alert('Please enter the tampered message.'); return; }
 
     btn.disabled = true;
     btn.textContent = 'Running...';
-    stepsDiv.innerHTML = '<p class="loading">Processing...</p>';
+    stepsDiv.innerHTML = '<p style="color:#64748b;font-size:.85rem;">Processing...</p>';
     resultDiv.style.display = 'block';
     verdictDiv.className = 'verdict';
     verdictDiv.textContent = '';
 
     const payload = { message, key };
+    if (isTampered) payload.tamperedMessage = tampered;
 
     try {
       const res  = await fetch(`/api/scheme-${scheme}`, {
@@ -302,31 +185,16 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-
       if (!res.ok) throw new Error(await res.text());
       const data = await res.json();
 
-      // If tamper mode, override the relevant step values visually
-      let steps = data.steps;
-      if (isTampered) {
-        const tamperedMsg = document.getElementById(scheme + '-tampered-msg').value;
-        steps = await rerunWithTamperedMessage(scheme, message, key, tamperedMsg);
-      }
-
-      stepsDiv.innerHTML = steps.map(s => `
-        <div class="step">
+      stepsDiv.innerHTML = data.steps.map(s => {
+        const isAttacker = s.label.includes('[Attacker]');
+        return `<div class="step${isAttacker ? ' attacker' : ''}">
           <span class="step-label">${escHtml(s.label)}</span>
-          <span class="step-value">${escHtml(s.value)}</span>
-        </div>
-      `).join('');
-
-      const verified = isTampered
-        ? steps[steps.length - 1].value.split('\n')[0] === steps[steps.length - 1].value.split('\n')[2]
-        : data.verified;
-
-      const verdict = isTampered
-        ? (verified ? '✔ Hashes match — message is authentic.' : '✘ Hashes differ — message has been tampered with!')
-        : data.verdict;
+          <span class="step-value">${escHtml(s.value).replace(/\n/g, '<br/>')}</span>
+        </div>`;
+      }).join('');
 
       verdictDiv.className = 'verdict ' + (data.verified ? 'pass' : 'fail');
       verdictDiv.textContent = data.verdict;
@@ -339,39 +207,11 @@
     }
   }
 
-  async function rerunWithTamperedMessage(scheme, originalMsg, key, tamperedMsg) {
-    // Run original first to get encrypted token
-    const res1 = await fetch(`/api/scheme-${scheme}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: originalMsg, key })
-    });
-    const orig = await res1.json();
-
-    // Run with tampered message so server recomputes hash on tampered M
-    const res2 = await fetch(`/api/scheme-${scheme}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: tamperedMsg, key })
-    });
-    const tampered = await res2.json();
-
-    // Show original encrypt steps, but swap destination steps with tampered version
-    if (scheme === 'a') {
-      // Steps 0-2 from original (source side), steps 3+ from tampered
-      return [...orig.steps.slice(0, 3), ...tampered.steps.slice(3)];
-    } else {
-      // Steps 0-1 from original (hash + encrypted hash), steps 2+ from tampered
-      return [...orig.steps.slice(0, 2), ...tampered.steps.slice(2)];
-    }
-  }
-
   function escHtml(str) {
     return String(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/\n/g, '<br/>');
+      .replace(/>/g, '&gt;');
   }
 </script>
 </body>

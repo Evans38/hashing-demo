@@ -10,7 +10,6 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 
@@ -19,45 +18,57 @@ public class HashingService {
 
     // -----------------------------------------------------------------------
     // Scheme A: Encrypt the full bundle E(K, [M || H(M)])
+    //
+    // Tamper simulation: the encrypted bundle is created from the ORIGINAL
+    // message (Source A's side is honest), but the ciphertext is intercepted
+    // and the attacker replaces M in the decrypted bundle before B can check.
+    // We simulate this by re-encrypting a tampered bundle with the same key —
+    // which is what a man-in-the-middle who knows K could do. Destination B
+    // then decrypts and finds H(M_original) doesn't match H(M_tampered).
     // -----------------------------------------------------------------------
     public SchemeResponse schemeA(SchemeRequest req) throws Exception {
-        String M = req.getMessage();
+        String originalM = req.getMessage();
+        String tamperedM = (req.getTamperedMessage() != null && !req.getTamperedMessage().isBlank())
+                ? req.getTamperedMessage()
+                : null;
         String keyStr = padKey(req.getKey());
+        boolean isTampered = tamperedM != null;
 
         List<Step> steps = new ArrayList<>();
 
-        // Step 1: Hash M
-        String hashHex = sha256Hex(M);
+        // --- Source A (always uses original M) ---
+        String hashHex = sha256Hex(originalM);
         steps.add(new Step("1. Source A — compute H(M)", hashHex));
 
-        // Step 2: Concatenate M || H(M)
-        String bundle = M + "|" + hashHex;
+        String bundle = originalM + "|" + hashHex;
         steps.add(new Step("2. Source A — bundle M ∥ H(M)", bundle));
 
-        // Step 3: Encrypt bundle
         String encrypted = aesEncrypt(bundle, keyStr);
         steps.add(new Step("3. Source A — transmit E(K, [M ∥ H(M)])", encrypted));
 
-        // ---- Channel ----
+        // --- Channel: attacker replaces M inside the bundle ---
+        if (isTampered) {
+            String tamperedBundle = tamperedM + "|" + hashHex; // keeps original hash, swaps M
+            String tamperedEncrypted = aesEncrypt(tamperedBundle, keyStr);
+            steps.add(new Step("   [Attacker] replaces M in bundle and re-encrypts", tamperedEncrypted));
+            encrypted = tamperedEncrypted; // B receives this instead
+        }
 
-        // Step 4: Destination B decrypts
+        // --- Destination B ---
         String decrypted = aesDecrypt(encrypted, keyStr);
         steps.add(new Step("4. Destination B — decrypt bundle", decrypted));
 
-        // Step 5: Split M and H(M)
         int sep = decrypted.lastIndexOf("|");
         String receivedM = decrypted.substring(0, sep);
         String receivedHash = decrypted.substring(sep + 1);
         steps.add(new Step("5. Destination B — extracted M", receivedM));
         steps.add(new Step("5. Destination B — extracted H(M)", receivedHash));
 
-        // Step 6: Recompute H(M)
         String recomputed = sha256Hex(receivedM);
-        steps.add(new Step("6. Destination B — recompute H(M)", recomputed));
+        steps.add(new Step("6. Destination B — recompute H(receivedM)", recomputed));
 
-        // Step 7: Compare
         boolean match = receivedHash.equals(recomputed);
-        steps.add(new Step("7. Compare", receivedHash + "\n== \n" + recomputed));
+        steps.add(new Step("7. Compare", receivedHash + "\n==\n" + recomputed));
 
         SchemeResponse resp = new SchemeResponse();
         resp.setSteps(steps);
@@ -69,39 +80,49 @@ public class HashingService {
     }
 
     // -----------------------------------------------------------------------
-    // Scheme B: Encrypt only the hash — E(K, H(M)), send M in plaintext
+    // Scheme B: Send M in plaintext + E(K, H(M))
+    //
+    // Tamper simulation: the attacker replaces the plaintext M in transit.
+    // The encrypted hash E(K, H(M_original)) still arrives unchanged.
+    // Destination B decrypts it to get H(M_original), but recomputes
+    // H(M_tampered) — these will not match.
     // -----------------------------------------------------------------------
     public SchemeResponse schemeB(SchemeRequest req) throws Exception {
-        String M = req.getMessage();
+        String originalM = req.getMessage();
+        String tamperedM = (req.getTamperedMessage() != null && !req.getTamperedMessage().isBlank())
+                ? req.getTamperedMessage()
+                : null;
         String keyStr = padKey(req.getKey());
+        boolean isTampered = tamperedM != null;
 
         List<Step> steps = new ArrayList<>();
 
-        // Step 1: Hash M
-        String hashHex = sha256Hex(M);
+        // --- Source A ---
+        String hashHex = sha256Hex(originalM);
         steps.add(new Step("1. Source A — compute H(M)", hashHex));
 
-        // Step 2: Encrypt only the hash
         String encryptedHash = aesEncrypt(hashHex, keyStr);
         steps.add(new Step("2. Source A — encrypt hash E(K, H(M))", encryptedHash));
 
-        // Step 3: Transmit M (plaintext) + encrypted hash
-        steps.add(new Step("3. Source A — transmit M (plaintext)", M));
+        steps.add(new Step("3. Source A — transmit M (plaintext)", originalM));
         steps.add(new Step("3. Source A — transmit E(K, H(M))", encryptedHash));
 
-        // ---- Channel ----
+        // --- Channel: attacker swaps plaintext M ---
+        String receivedM = originalM;
+        if (isTampered) {
+            receivedM = tamperedM;
+            steps.add(new Step("   [Attacker] replaces plaintext M in transit", receivedM));
+        }
 
-        // Step 4: Destination B decrypts the hash
+        // --- Destination B ---
         String decryptedHash = aesDecrypt(encryptedHash, keyStr);
-        steps.add(new Step("4. Destination B — decrypt E(K,H(M)) to get H(M)", decryptedHash));
+        steps.add(new Step("4. Destination B — decrypt E(K,H(M)) → H(M_original)", decryptedHash));
 
-        // Step 5: Recompute H(M) from received M
-        String recomputed = sha256Hex(M);
-        steps.add(new Step("5. Destination B — recompute H(M) from received M", recomputed));
+        String recomputed = sha256Hex(receivedM);
+        steps.add(new Step("5. Destination B — recompute H(receivedM)", recomputed));
 
-        // Step 6: Compare
         boolean match = decryptedHash.equals(recomputed);
-        steps.add(new Step("6. Compare", decryptedHash + "\n== \n" + recomputed));
+        steps.add(new Step("6. Compare", decryptedHash + "\n==\n" + recomputed));
 
         SchemeResponse resp = new SchemeResponse();
         resp.setSteps(steps);
@@ -129,19 +150,18 @@ public class HashingService {
         SecretKeySpec keySpec = new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "AES");
         Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");
         cipher.init(Cipher.ENCRYPT_MODE, keySpec);
-        byte[] encrypted = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
-        return Base64.getEncoder().encodeToString(encrypted);
+        return Base64.getEncoder().encodeToString(
+                cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8)));
     }
 
     private String aesDecrypt(String ciphertext, String key) throws Exception {
         SecretKeySpec keySpec = new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "AES");
         Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");
         cipher.init(Cipher.DECRYPT_MODE, keySpec);
-        byte[] decrypted = cipher.doFinal(Base64.getDecoder().decode(ciphertext));
-        return new String(decrypted, StandardCharsets.UTF_8);
+        return new String(cipher.doFinal(Base64.getDecoder().decode(ciphertext)),
+                StandardCharsets.UTF_8);
     }
 
-    /** Pad or truncate the key to exactly 16 bytes for AES-128 */
     private String padKey(String key) {
         if (key == null || key.isBlank())
             key = "defaultkey123456";

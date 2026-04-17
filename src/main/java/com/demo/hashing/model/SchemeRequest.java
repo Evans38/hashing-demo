@@ -2,7 +2,8 @@ package com.demo.hashing.model;
 
 public class SchemeRequest {
     private String message;
-    private String key; // 16-char AES-128 key
+    private String key;
+    private String tamperedMessage;
 
     public String getMessage() {
         return message;
@@ -18,5 +19,13 @@ public class SchemeRequest {
 
     public void setKey(String key) {
         this.key = key;
+    }
+
+    public String getTamperedMessage() {
+        return tamperedMessage;
+    }
+
+    public void setTamperedMessage(String tamperedMessage) {
+        this.tamperedMessage = tamperedMessage;
     }
 }
